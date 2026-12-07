@@ -33,6 +33,8 @@ staffSkills   // { staffName: {
               //     workSkills: string[],          // 作業スキル一覧
               //     regularDaysOff: number[],      // 定休曜日（0=日〜6=土）毎週繰り返し
               //     requestedDaysOff: string[],    // 希望休（"YYYY-MM-DD"）特定日
+              //     yearEndOff: { start, end },    // 年末年始休み（"YYYY-MM-DD"〜"YYYY-MM-DD"、空=なし）。社員とパートで期間が違うため個人設定。
+              //                                    // isRequestedDayOff() に含めてあるので、自動作成・Phase2・連勤トリムでは希望休と同じ扱い（「休」）
               //     fixedShifts: { [dow]: code },  // 曜日別 固定シフト（0=日〜6=土 → シフトコード）自動作成で優先割当
               //     paidLeaveDays: string[],       // 有給休暇（"YYYY-MM-DD"）特定日。自動作成時に自動で「有給」を設定
               //     healthCheckDays: [             // 健康診断（"YYYY-MM-DD"指定）

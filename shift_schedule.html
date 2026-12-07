@@ -1250,8 +1250,17 @@ function getFixedShiftForDate(name, y, m, d) {
 function isRegularDayOff(name, y, m, d) {
   return getRegularDaysOff(name).includes(dayOfWeek(y, m, d));
 }
+// 年末年始休み（個人別の期間 start〜end。社員とパートで期間が違うため個人設定で持つ）
+function getYearEndOff(name) { return staffSkills[name]?.yearEndOff ?? { start: '', end: '' }; }
+function isYearEndOff(name, y, m, d) {
+  const { start, end } = getYearEndOff(name);
+  if (!start || !end) return false;
+  const dk = dateStr(y, m, d);
+  return dk >= start && dk <= end;
+}
+// 希望休（特定日）＋年末年始休み。自動作成では両方とも「休」として扱う
 function isRequestedDayOff(name, y, m, d) {
-  return getRequestedDaysOff(name).includes(dateStr(y, m, d));
+  return getRequestedDaysOff(name).includes(dateStr(y, m, d)) || isYearEndOff(name, y, m, d);
 }
 function isPaidLeaveDay(name, y, m, d) {
   return getPaidLeaveDays(name).includes(dateStr(y, m, d));
@@ -1482,7 +1491,7 @@ function renderTable() {
       const reqOff = isRequestedDayOff(name, day.y, day.m, day.d);
       const tipParts = [];
       if (regOff) tipParts.push('定休日');
-      if (reqOff) tipParts.push('希望休');
+      if (reqOff) tipParts.push(isYearEndOff(name, day.y, day.m, day.d) ? '年末年始休み' : '希望休');
       if (code === '要') tipParts.push(`要望勤務（${getWorkRequestLabel(name, dk)}）`);
       if (kenshinWork) tipParts.push('健康診断（終了次第出勤）');
       const tipAttr = tipParts.length ? ` title="${tipParts.join(' / ')}"` : '';
@@ -2451,6 +2460,13 @@ function renderStaffList() {
           </div>
           <div class="req-off-list" id="req-list-${i}">${reqTags || '<span style="font-size:11px;color:#aaa;">未設定</span>'}</div>
         </div>
+        <div class="skill-section-title">年末年始休み（期間内は自動作成で「休」）</div>
+        <div class="consec-row">
+          <input type="date" class="req-off-date-input" data-type="yearEndStart" data-si="${i}" value="${esc(getYearEndOff(name).start || '')}">
+          <span>〜</span>
+          <input type="date" class="req-off-date-input" data-type="yearEndEnd" data-si="${i}" value="${esc(getYearEndOff(name).end || '')}">
+          <span>（空欄=設定なし）</span>
+        </div>
         <div class="skill-section-title">有給休暇（特定の日付）</div>
         <div class="yukyu-day-section">
           <div class="yukyu-day-add-row">
@@ -2740,6 +2756,7 @@ function ensureSkillObj(name) {
   if (!staffSkills[name].fixedShifts) staffSkills[name].fixedShifts = {};
   if (!staffSkills[name].paidLeaveDays) staffSkills[name].paidLeaveDays = [];
   if (!staffSkills[name].healthCheckDays) staffSkills[name].healthCheckDays = [];
+  if (!staffSkills[name].yearEndOff) staffSkills[name].yearEndOff = { start: '', end: '' };
 }
 
 function getMaxConsecutive(name)   { return staffSkills[name]?.maxConsecutive ?? 0; }
@@ -2971,6 +2988,15 @@ document.getElementById('staffListEl').addEventListener('change', e => {
     else      delete staffSkills[name].fixedShifts[dow];
     e.target.classList.toggle('set', !!code);
     saveData();
+  }
+  if (e.target.dataset.type === 'yearEndStart' || e.target.dataset.type === 'yearEndEnd') {
+    const si   = parseInt(e.target.dataset.si, 10);
+    const name = staffList[si];
+    ensureSkillObj(name);
+    const key = e.target.dataset.type === 'yearEndStart' ? 'start' : 'end';
+    staffSkills[name].yearEndOff[key] = e.target.value || '';
+    saveData();
+    renderTable();
   }
   if (e.target.dataset.type === 'birthMonth') {
     const si   = parseInt(e.target.dataset.si, 10);
