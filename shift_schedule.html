@@ -608,7 +608,8 @@
       .leg-chip  { font-size: 7.5px; gap: 2px; }
       .leg-badge { font-size: 7.5px; padding: 0 3px; border-radius: 2px; }
       .leg-time  { color: #555; font-size: 7px; }
-      .leg-label { font-size: 7.5px; }
+      .leg-label { font-size: 7.5px; white-space: nowrap; flex-shrink: 0; }
+      .leg-chip  { white-space: nowrap; }
       .leg-divider { height: 10px; }
       .leg-hint  { display: none; }
       .leg-ws-section { display: none; }
@@ -935,6 +936,9 @@ const SHIFTS = [
   { code: '中②', label: '中番②', time: '14:00～20:00', h: 6,   bg: '#b4c6f6', fg: '#1a2c8c' },
   { code: '遅①', label: '遅番①', time: '16:00～20:00', h: 4,   bg: '#f8ce98', fg: '#884400' },
   { code: '通し', label: '通し',   time: '9:00～20:00',  h: 11,  bg: '#e6b4f6', fg: '#5c1888' },
+  { code: 'DP',   label: 'DP(振分)', time: '9:00～20:00', h: 11, bg: '#f9c6dc', fg: '#8a1550' },
+  { code: 'EC通し', label: 'EC通し', time: '9:00～20:00',  h: 11,  bg: '#5fd0b0', fg: '#033d2c' },
+  { code: 'EC早④', label: 'EC早番④', time: '9:00～17:00', h: 8,   bg: '#a6e6d0', fg: '#04503a' },
   { code: '在',   label: '在宅',   time: '9:00～18:00',  h: 9,   bg: '#c8f0e8', fg: '#1a5c48' },
   { code: '誕',   label: '誕生日休暇', time: '-',        h: 0,   bg: '#fce4ec', fg: '#c2185b' },
   { code: '有給', label: '有給休暇',   time: '-',        h: 0,   bg: '#e8d5f5', fg: '#6b21a8' },
@@ -1311,8 +1315,8 @@ function getPeriodLabel() {
 ===================================================== */
 function renderLegend() {
   const el = document.getElementById('legend');
-  // 画面・印刷ともに早①～健診休（インデックス 0-11）のみ表示
-  const shiftChips = SHIFTS.slice(0, 12).map(s => {
+  // 画面・印刷ともに早①～健診休のみ表示（配送・集荷・要・休は除く）
+  const shiftChips = SHIFTS.slice(0, SHIFTS.findIndex(s => s.code === '健診休') + 1).map(s => {
     const disp = s.code === '誕' ? '<span class="tan-screen">🎂</span><span class="tan-print">誕</span>' : esc(s.code);
     const timeStr = s.time !== '-' ? `<span class="leg-time"> ${esc(s.time)}</span>` : '';
     return `<span class="leg-chip">
